@@ -3,7 +3,7 @@
 window.PENGATURAN = {
   // Alamat web app dari Apps Script, contoh "https://script.google.com/macros/s/AKfy.../exec"
   // Selama kosong, pesanan dikirim lewat WhatsApp atau DM Instagram.
-  api: "",
+  api: "https://script.google.com/macros/s/AKfycbwXn4mTYaiIHxFr6GcNETVUKpaeh-ro_3Cu16almzVcZRocRz0hbNwgAMRrsEQ7qm8oUg/exec",
 
   wa: "",                 // nomor WhatsApp toko, contoh "6281234567890"
   ig: "juice.math",
