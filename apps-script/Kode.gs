@@ -57,23 +57,31 @@ function siapkan() {
   const [a, aBaru] = buat('Pengaturan', ['Kunci', 'Nilai', 'Keterangan'], ATUR);
   if (aBaru) { a.setColumnWidth(1, 160); a.setColumnWidth(2, 260); a.setColumnWidth(3, 420); }
   buat('Voucher', ['Kode', 'Waktu', 'Nilai', 'Dipakai di']);
-  if (!ss.getSheetByName('Rekap')) {
-    const r = ss.insertSheet('Rekap');
-    r.getRange('A1').setValue('Botol yang harus disiapkan (di luar pesanan Selesai dan Batal)').setFontWeight('bold');
-    r.getRange('A3').setFormula('=IFERROR(QUERY(Pesanan!A1:T, "select D, sum(I), sum(J), sum(K), sum(L), sum(M), sum(N), sum(R) where A is not null and T <> \'Batal\' and T <> \'Selesai\' group by D order by D label D \'Tanggal ambil\', sum(I) \'Melon\', sum(J) \'Mangga\', sum(K) \'Tomat\', sum(L) \'Alpukat\', sum(M) \'Jambu\', sum(N) \'Total botol\', sum(R) \'Uang (Rp)\'", 1), "Belum ada pesanan")');
-    r.getRange('A3:H3').setFontWeight('bold');
-    r.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
-  }
-  if (!ss.getSheetByName('Penjualan')) {
-    const r = ss.insertSheet('Penjualan');
-    r.getRange('A1').setValue('Penjualan per hari (di luar pesanan Batal)').setFontWeight('bold');
-    r.getRange('A3').setFormula('=IFERROR(QUERY(Pesanan!A1:T, "select toDate(B), count(A), sum(N), sum(R) where A is not null and T <> \'Batal\' group by toDate(B) order by toDate(B) desc label toDate(B) \'Tanggal pesan\', count(A) \'Pesanan\', sum(N) \'Botol\', sum(R) \'Omzet (Rp)\'", 1), "Belum ada pesanan")');
-    r.getRange('F3').setFormula('={"Total pesanan", COUNTIFS(Pesanan!A2:A, "?*", Pesanan!T2:T, "<>Batal"); "Total botol", SUMIFS(Pesanan!N2:N, Pesanan!T2:T, "<>Batal"); "Omzet (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal"); "Sudah lunas (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal", Pesanan!W2:W, TRUE); "Belum lunas (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal", Pesanan!W2:W, FALSE)}');
-    r.getRange('A3:D3').setFontWeight('bold');
-    r.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
-    r.getRange('D4:D').setNumberFormat('#,##0');
-    r.getRange('G3:G7').setNumberFormat('#,##0').setFontWeight('bold');
-  }
+  // Rumus memakai titik koma supaya jalan di Sheet berbahasa Indonesia maupun Inggris.
+  // Ditulis ulang tiap kali dijalankan, jadi rumus yang terhapus bisa dipulihkan.
+  const r = ss.getSheetByName('Rekap') || ss.insertSheet('Rekap');
+  r.getRange('A1').setValue('Botol yang harus disiapkan (di luar pesanan Selesai dan Batal)').setFontWeight('bold');
+  r.getRange('A3').setFormula('=IFERROR(QUERY(Pesanan!A1:T; "select D, sum(I), sum(J), sum(K), sum(L), sum(M), sum(N), sum(R) where A is not null and T <> \'Batal\' and T <> \'Selesai\' group by D order by D label D \'Tanggal ambil\', sum(I) \'Melon\', sum(J) \'Mangga\', sum(K) \'Tomat\', sum(L) \'Alpukat\', sum(M) \'Jambu\', sum(N) \'Total botol\', sum(R) \'Uang (Rp)\'"; 1); "Belum ada pesanan")');
+  r.getRange('A3:H3').setFontWeight('bold');
+  r.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
+  r.getRange('H4:H').setNumberFormat('#,##0');
+  r.setColumnWidth(1, 150);
+
+  const j = ss.getSheetByName('Penjualan') || ss.insertSheet('Penjualan');
+  j.getRange('A1').setValue('Penjualan per hari (di luar pesanan Batal)').setFontWeight('bold');
+  j.getRange('A3').setFormula('=IFERROR(QUERY(Pesanan!A1:T; "select toDate(B), count(A), sum(N), sum(R) where A is not null and T <> \'Batal\' group by toDate(B) order by toDate(B) desc label toDate(B) \'Tanggal pesan\', count(A) \'Pesanan\', sum(N) \'Botol\', sum(R) \'Omzet (Rp)\'"; 1); "Belum ada pesanan")');
+  [['Total pesanan', '=COUNTIFS(Pesanan!A2:A; "?*"; Pesanan!T2:T; "<>Batal")'],
+    ['Total botol', '=SUMIFS(Pesanan!N2:N; Pesanan!T2:T; "<>Batal")'],
+    ['Omzet (Rp)', '=SUMIFS(Pesanan!R2:R; Pesanan!T2:T; "<>Batal")'],
+    ['Sudah lunas (Rp)', '=SUMIFS(Pesanan!R2:R; Pesanan!T2:T; "<>Batal"; Pesanan!W2:W; TRUE)'],
+    ['Belum lunas (Rp)', '=G5-G6']].forEach((x, i) => {
+    j.getRange(3 + i, 6).setValue(x[0]);
+    j.getRange(3 + i, 7).setFormula(x[1]).setNumberFormat('#,##0').setFontWeight('bold');
+  });
+  j.getRange('A3:D3').setFontWeight('bold');
+  j.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
+  j.getRange('D4:D').setNumberFormat('#,##0');
+  j.setColumnWidth(1, 150); j.setColumnWidth(6, 150);
 }
 
 /* ---------- Alat bantu ---------- */
@@ -264,7 +272,7 @@ function terimaPesanan(ss, d) {
   const bayar = d.bayar === 'qris' ? 'QRIS' : 'Tunai saat ambil';
   const jam = /^\d{2}:\d{2}$/.test(d.jam || '') ? d.jam : '', cat = teks(d.catatan, 240);
   s.appendRow([no, new Date(), po ? 'PO' : 'Hari ini', Utilities.parseDate(tanggal, ZONA, 'yyyy-MM-dd'), jam, amanSel(tempat), amanSel(nama), wa, ...isi.map(x => x.q),
-    botol, sub, v ? v.kode : '', potong, total, bayar, 'Baru', amanSel(cat), `=HYPERLINK("https://wa.me/${wa}","Chat")`, false, id]);
+    botol, sub, v ? v.kode : '', potong, total, bayar, 'Baru', amanSel(cat), `=HYPERLINK("https://wa.me/${wa}";"Chat")`, false, id]);
   s.getRange(s.getLastRow(), k('Lunas') + 1).insertCheckboxes(); // centang kalau uangnya sudah masuk
   if (v) ss.getSheetByName('Voucher').appendRow([v.kode, new Date(), v.nilai, no]);
   p.setProperty(urut, String(n)); c.put(kc, String(kali + 1), 3600);
