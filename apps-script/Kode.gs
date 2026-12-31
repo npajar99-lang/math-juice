@@ -52,8 +52,10 @@ function siapkan() {
     p.getRange(2, k('Tanggal ambil'), n).setNumberFormat('ddd, dd mmm yyyy');
     ['Subtotal', 'Potongan', 'Total'].forEach(x => p.getRange(2, k(x), n).setNumberFormat('"Rp"#,##0'));
   }
+  [['Waktu', 130], ['Tanggal ambil', 130], ['Tempat', 120], ['Nama', 140], ['WhatsApp', 120], ['Catatan', 220]].forEach(x => p.setColumnWidth(KOLOM.indexOf(x[0]) + 1, x[1]));
   const [m, mBaru] = buat('Menu', ['Kode', 'Rasa', 'Harga', 'Tersedia hari ini', 'Bisa PO'], RASA.map(r => [r[0], r[1], 10000, true, true]));
   if (mBaru) m.getRange(2, 4, RASA.length, 2).insertCheckboxes();
+  m.setColumnWidth(4, 140);
   const [a, aBaru] = buat('Pengaturan', ['Kunci', 'Nilai', 'Keterangan'], ATUR);
   if (aBaru) { a.setColumnWidth(1, 160); a.setColumnWidth(2, 260); a.setColumnWidth(3, 420); }
   buat('Voucher', ['Kode', 'Waktu', 'Nilai', 'Dipakai di']);
@@ -93,6 +95,8 @@ const nomorHari = s => { const [y, m, d] = s.split('-').map(Number); return Math
 const teks = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 // Mencegah isian pembeli terbaca sebagai rumus di Sheet
 const amanSel = s => /^[=+\-@]/.test(s) ? "'" + s : s;
+// Jam yang diketik langsung di Sheet terbaca sebagai waktu, bukan tulisan
+const jamTeks = v => v instanceof Date ? Utilities.formatDate(v, ZONA, 'HH:mm') : String(v);
 const rupiah = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 const benar = v => v === true || /^(ya|true|1)$/i.test(String(v).trim());
 
@@ -271,7 +275,7 @@ function terimaPesanan(ss, d) {
   const no = 'P' + t.hariIni.slice(8, 10) + t.hariIni.slice(5, 7) + '-' + String(n).padStart(3, '0');
   const bayar = d.bayar === 'qris' ? 'QRIS' : 'Tunai saat ambil';
   const jam = /^\d{2}:\d{2}$/.test(d.jam || '') ? d.jam : '', cat = teks(d.catatan, 240);
-  s.appendRow([no, new Date(), po ? 'PO' : 'Hari ini', Utilities.parseDate(tanggal, ZONA, 'yyyy-MM-dd'), jam, amanSel(tempat), amanSel(nama), wa, ...isi.map(x => x.q),
+  s.appendRow([no, new Date(), po ? 'PO' : 'Hari ini', Utilities.parseDate(tanggal, ZONA, 'yyyy-MM-dd'), jam && "'" + jam, amanSel(tempat), amanSel(nama), wa, ...isi.map(x => x.q),
     botol, sub, v ? v.kode : '', potong, total, bayar, 'Baru', amanSel(cat), `=HYPERLINK("https://wa.me/${wa}";"Chat")`, false, id]);
   s.getRange(s.getLastRow(), k('Lunas') + 1).insertCheckboxes(); // centang kalau uangnya sudah masuk
   if (v) ss.getSheetByName('Voucher').appendRow([v.kode, new Date(), v.nilai, no]);
@@ -292,6 +296,6 @@ function cekStatus(ss, q) {
   const s = ss.getSheetByName('Pesanan'), n = s.getLastRow(), k = x => KOLOM.indexOf(x);
   const r = n > 1 && s.getRange(2, 1, n - 1, KOLOM.length).getValues().reverse().find(x => x[0] === no && String(x[k('WhatsApp')]).slice(-4) === akhir);
   if (!r) { c.put(kc, String(kali + 1), 900); return tolak('Pesanan tidak ditemukan. Cek lagi nomornya.'); }
-  return { ok: true, no, status: r[k('Status')], jenis: r[k('Jenis')], tanggal: tgl(new Date(r[k('Tanggal ambil')])), jam: r[k('Jam')], tempat: r[k('Tempat')],
+  return { ok: true, no, status: r[k('Status')], jenis: r[k('Jenis')], tanggal: tgl(new Date(r[k('Tanggal ambil')])), jam: jamTeks(r[k('Jam')]), tempat: r[k('Tempat')],
     total: r[k('Total')], bayar: r[k('Bayar')], lunas: benar(r[k('Lunas')]), isi: RASA.map(([a, b]) => [b, Number(r[k(b)]) || 0]).filter(x => x[1]) };
 }
