@@ -17,7 +17,9 @@ const ATUR = [
   ['maksimal_botol', 50, 'Batas botol dalam satu pesanan'],
   ['pengumuman', '', 'Tulisan singkat di atas form pesanan. Boleh kosong'],
   ['wa_toko', '', 'Nomor WhatsApp toko, contoh 6281234567890. Boleh kosong'],
-  ['email_notifikasi', '', 'Email yang diberi tahu tiap ada pesanan. Boleh kosong'],
+  ['email_notifikasi', '', 'Email yang diberi tahu tiap ada pesanan. Boleh lebih dari satu, pisahkan dengan koma. Boleh kosong'],
+  ['telegram_token', '', 'Notif HP: token dari @BotFather. Boleh kosong. Jangan dibagikan ke luar tim'],
+  ['telegram_chat', '', 'Terisi sendiri lewat menu Math Juice > Sambungkan Telegram'],
   ['diskon_melon', '500; 1000', 'Kuis level Melon: 2 benar; 3 benar'],
   ['diskon_mangga', '750; 1500', 'Kuis level Mangga: 2 benar; 3 benar'],
   ['diskon_alpukat', '1250; 2500', 'Kuis level Alpukat: 2 benar; 3 benar'],
@@ -26,7 +28,7 @@ const ATUR = [
 
 /* ---------- Menyiapkan lembar. Jalankan sekali. Aman dijalankan ulang. ---------- */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Math Juice').addItem('Siapkan lembar', 'siapkan').addToUi();
+  SpreadsheetApp.getUi().createMenu('Math Juice').addItem('Siapkan lembar', 'siapkan').addItem('Sambungkan Telegram', 'sambungkanTelegram').addItem('Coba kirim notif', 'cobaNotif').addToUi();
 }
 function siapkan() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -62,6 +64,16 @@ function siapkan() {
     r.getRange('A3:H3').setFontWeight('bold');
     r.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
   }
+  if (!ss.getSheetByName('Penjualan')) {
+    const r = ss.insertSheet('Penjualan');
+    r.getRange('A1').setValue('Penjualan per hari (di luar pesanan Batal)').setFontWeight('bold');
+    r.getRange('A3').setFormula('=IFERROR(QUERY(Pesanan!A1:T, "select toDate(B), count(A), sum(N), sum(R) where A is not null and T <> \'Batal\' group by toDate(B) order by toDate(B) desc label toDate(B) \'Tanggal pesan\', count(A) \'Pesanan\', sum(N) \'Botol\', sum(R) \'Omzet (Rp)\'", 1), "Belum ada pesanan")');
+    r.getRange('F3').setFormula('={"Total pesanan", COUNTIFS(Pesanan!A2:A, "?*", Pesanan!T2:T, "<>Batal"); "Total botol", SUMIFS(Pesanan!N2:N, Pesanan!T2:T, "<>Batal"); "Omzet (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal"); "Sudah lunas (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal", Pesanan!W2:W, TRUE); "Belum lunas (Rp)", SUMIFS(Pesanan!R2:R, Pesanan!T2:T, "<>Batal", Pesanan!W2:W, FALSE)}');
+    r.getRange('A3:D3').setFontWeight('bold');
+    r.getRange('A4:A').setNumberFormat('ddd, dd mmm yyyy');
+    r.getRange('D4:D').setNumberFormat('#,##0');
+    r.getRange('G3:G7').setNumberFormat('#,##0').setFontWeight('bold');
+  }
 }
 
 /* ---------- Alat bantu ---------- */
@@ -73,6 +85,7 @@ const nomorHari = s => { const [y, m, d] = s.split('-').map(Number); return Math
 const teks = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 // Mencegah isian pembeli terbaca sebagai rumus di Sheet
 const amanSel = s => /^[=+\-@]/.test(s) ? "'" + s : s;
+const rupiah = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 const benar = v => v === true || /^(ya|true|1)$/i.test(String(v).trim());
 
 function bacaToko(ss) {
@@ -96,7 +109,48 @@ function bacaToko(ss) {
   t.diskon = [dua('diskon_melon'), dua('diskon_mangga'), dua('diskon_alpukat')];
   t.diskonGame = angka(a.diskon_game, 1000);
   t.hariIni = tgl(new Date());
-  return { toko: t, email: String(a.email_notifikasi).trim() };
+  return { toko: t, email: String(a.email_notifikasi).split(/[,;\s]+/).filter(x => x.indexOf('@') > 0).join(','), tg: { token: String(a.telegram_token).trim(), chat: String(a.telegram_chat).trim() } };
+}
+
+/* ---------- Notif HP lewat Telegram ---------- */
+function telegram(tg, cara, isi) {
+  const r = UrlFetchApp.fetch(`https://api.telegram.org/bot${tg.token}/${cara}`, { method: 'post', contentType: 'application/json', payload: JSON.stringify(isi || {}), muteHttpExceptions: true });
+  return JSON.parse(r.getContentText());
+}
+// Jalankan setelah token diisi, bot dimasukkan ke grup, dan ada yang mengetik /mulai di grup itu
+function sambungkanTelegram() {
+  const ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActiveSpreadsheet(), { tg } = bacaToko(ss);
+  if (!tg.token) return ui.alert('Isi dulu telegram_token di lembar Pengaturan.');
+  const r = telegram(tg, 'getUpdates');
+  if (!r.ok) return ui.alert('Token ditolak Telegram. Salin ulang dari @BotFather.');
+  const chat = r.result.map(x => (x.message || x.my_chat_member || {}).chat).filter(Boolean).reverse();
+  const c = chat.find(x => x.type !== 'private') || chat[0];
+  if (!c) return ui.alert('Belum ada pesan. Masukkan bot ke grup, ketik /mulai di grup itu, lalu jalankan lagi.');
+  const nama = c.title || c.first_name || 'chat ini';
+  if (ui.alert(`Kirim notif pesanan ke "${nama}"?`, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  const s = ss.getSheetByName('Pengaturan'), i = s.getDataRange().getValues().findIndex(x => x[0] === 'telegram_chat');
+  if (i < 0) s.appendRow(['telegram_chat', "'" + c.id, '']); else s.getRange(i + 1, 2).setNumberFormat('@').setValue(String(c.id));
+  telegram({ token: tg.token }, 'sendMessage', { chat_id: c.id, text: 'Tersambung. Pesanan Math Juice akan masuk ke sini.' });
+  ui.alert(`Tersambung ke "${nama}". Cek HP kamu.`);
+}
+function cobaNotif() {
+  const { email, tg } = bacaToko(SpreadsheetApp.getActiveSpreadsheet());
+  const h = kabari(email, tg, 'Percobaan notif Math Juice', ['Kalau ini terbaca, notifnya sudah jalan.'], '');
+  SpreadsheetApp.getUi().alert(h.length ? 'Terkirim lewat: ' + h.join(', ') : 'Belum ada yang terkirim. Isi email_notifikasi atau sambungkan Telegram dulu.');
+}
+// Gagal mengirim notif tidak boleh menggagalkan pesanan
+function kabari(email, tg, judul, baris, wa) {
+  const terkirim = [];
+  if (tg.token && tg.chat) try {
+    const tombol = wa ? { inline_keyboard: [[{ text: 'Chat pembeli', url: 'https://wa.me/' + wa }]] } : undefined;
+    const r = telegram(tg, 'sendMessage', { chat_id: tg.chat, text: [judul, ''].concat(baris).join('\n'), reply_markup: tombol, disable_web_page_preview: true });
+    if (r.ok) terkirim.push('Telegram'); else console.error(r.description);
+  } catch (x) { console.error(x); }
+  if (email) try {
+    MailApp.sendEmail(email, judul, baris.concat(wa ? ['', 'Chat pembeli: https://wa.me/' + wa] : []).join('\n'));
+    terkirim.push('email');
+  } catch (x) { console.error(x); }
+  return terkirim;
 }
 
 /* ---------- Voucher: rumusnya sama dengan inti.js ---------- */
@@ -137,7 +191,13 @@ function doPost(e) {
   try { kunci.waitLock(15000); } catch (x) { return jawab(tolak('Sedang ramai. Coba kirim lagi sebentar.')); }
   try {
     const ss = buku();
-    if (d.aksi === 'pesan') return jawab(terimaPesanan(ss, d));
+    if (d.aksi === 'pesan') {
+      const h = terimaPesanan(ss, d);
+      kunci.releaseLock(); // pembeli berikutnya tidak perlu menunggu notif terkirim
+      if (h.kabar) kabari(...h.kabar);
+      delete h.kabar;
+      return jawab(h);
+    }
     if (d.aksi === 'pakaiVoucher') return jawab(pakaiVoucher(ss, d));
     return jawab(tolak('Permintaan tidak dikenal.'));
   } catch (x) { console.error(x); return jawab(tolak('Pesanan belum tersimpan. Coba kirim lagi.')); }
@@ -154,7 +214,7 @@ function pakaiVoucher(ss, d) {
 
 function terimaPesanan(ss, d) {
   if (d.situs) return tolak('Pesanan ditolak.'); // kolom jebakan untuk robot
-  const { toko: t, email } = bacaToko(ss), s = ss.getSheetByName('Pesanan'), k = n => KOLOM.indexOf(n);
+  const { toko: t, email, tg } = bacaToko(ss), s = ss.getSheetByName('Pesanan'), k = n => KOLOM.indexOf(n);
   const id = teks(d.id, 40), baris = s.getLastRow();
   // Kiriman yang sama (misalnya sinyal putus lalu dikirim ulang) tidak dicatat dua kali
   if (id && baris > 1) {
@@ -210,11 +270,10 @@ function terimaPesanan(ss, d) {
   p.setProperty(urut, String(n)); c.put(kc, String(kali + 1), 3600);
   p.getKeys().filter(x => x.startsWith('URUT') && x !== urut).forEach(x => p.deleteProperty(x));
 
-  if (email) try {
-    MailApp.sendEmail(email, `${po ? 'PO' : 'Pesanan'} ${no}: ${botol} botol, Rp${total.toLocaleString('id-ID')}`,
-      [`${nama} (https://wa.me/${wa})`, isi.filter(x => x.q).map(x => `${x.q} botol ${x.n}`).join(', '), `Ambil: ${tanggal} ${jam}, ${tempat}`, `Bayar: ${bayar}`, cat && 'Catatan: ' + cat, '', ss.getUrl()].filter(x => x !== '' || true).join('\n'));
-  } catch (x) { console.error(x); }
-  return { ok: true, no, total, potong, tanggal, jam, tempat, bayar };
+  const kabar = [email, tg, `${po ? 'PO baru' : 'Pesanan baru'} ${no}: ${botol} botol, Rp${rupiah(total)}`,
+    [isi.filter(x => x.q).map(x => `${x.q} botol ${x.n}`).join(', '), `Ambil: ${Utilities.formatDate(Utilities.parseDate(tanggal, ZONA, 'yyyy-MM-dd'), ZONA, 'dd/MM/yyyy')}${jam ? ' jam ' + jam : ''}, ${tempat}`,
+      `Bayar: ${bayar}`, `Pemesan: ${nama}`].concat(cat ? ['Catatan: ' + cat] : []), wa];
+  return { ok: true, no, total, potong, tanggal, jam, tempat, bayar, kabar };
 }
 
 function cekStatus(ss, q) {
