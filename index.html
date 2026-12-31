@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Math Juice: Tantangan Otak Segar</title>
+<meta name="description" content="Pilih jenjangmu, main kuis dan game matematika, menang dapat diskon jus literan.">
+<meta name="theme-color" content="#FFE79E">
+<meta property="og:type" content="website"><meta property="og:title" content="Math Juice: Adu Otak, Dapat Diskon!"><meta property="og:description" content="Pilih jenjangmu, main kuis dan game matematika, menang dapat diskon jus literan.">
+<meta property="og:url" content="https://npajar99-lang.github.io/math-juice/"><meta property="og:image" content="https://npajar99-lang.github.io/math-juice/bagikan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍹%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<main id="atas">
+<div class="apung" aria-hidden="true"><span style="left:3%;top:90px;font-size:26px">🍈</span><span style="left:42%;top:120px">M</span><span style="left:9%;top:400px">π</span><span style="right:4%;top:240px;font-size:30px">🥭</span><span style="right:16%;top:300px">÷</span><span style="right:7%;top:560px">√x</span><span style="left:4%;top:760px">Σ</span><span style="right:3%;top:940px;font-size:28px">🥑</span><span style="left:2%;top:1250px;font-size:28px">🍅</span><span style="right:5%;top:1500px">8</span><span style="left:3%;top:1800px">%</span></div>
+<section><div class="isi">
+ <header class="atas"><a class="merek" href="#atas">🍹 Math <i>Juice</i></a><nav><a href="#main">Main</a><a href="#pesan">Pesan</a><a href="#cek">Cek pesanan</a><a href="#tim">Tim kami</a></nav><a class="tbl k" href="#pesan">Pesan<span id="hit"></span></a><button class="tbl k" id="suara"></button><button class="tbl k ger" id="gerigi" aria-label="Panel penjual">⚙️</button></header>
+ <div class="tantang" id="tantang" hidden><p id="tantangTeks"></p><button class="tbl o" id="terima">Terima tantangan</button></div>
+ <div class="buka"><img id="logo" src="aset/logo.webp" width="560" height="769" alt="Yuk beli jus di Math Juice!"><div><h1>Adu Otak,<br><em>Dapat Diskon!</em></h1><p>Pilih jenjangmu, lalu main kuis atau game. Juice sehat nggak perlu mahal, apalagi kalau kamu jago hitung.</p><span class="pil" id="harga"></span><div class="aksi"><a class="tbl o" href="#pesan">Pesan atau PO</a><a class="tbl h" href="#main">Main dulu, dapat diskon</a></div></div></div>
+ <div class="menu" id="menu"></div>
+</div></section>
+<section class="main" id="main"><div class="isi">
+ <div class="pj"><h2 id="pjh">Pilih jenjangmu</h2><div class="jenjang" id="jenjang" role="radiogroup" aria-labelledby="pjh"></div><p id="jket" aria-live="polite"></p></div>
+ <div id="kupon"></div>
+ <div class="kartu3" id="lvl"></div>
+ <p class="syarat">Kuis tiga soal: 3 benar = diskon penuh, 2 benar = diskon hiburan.</p>
+ <h2 class="sub2">Atau menang lewat game</h2>
+ <div class="gm" id="gm"></div>
+ <p class="syarat">Tiap permainan punya satu kesempatan diskon per hari. 1 orang 1 voucher per hari, 1 voucher untuk 1 liter.</p>
+ <div class="dua2"><div class="kotak"><h3>🧩 Teka-teki hari ini</h3><p id="tekaSoal"></p><div class="opsi2" id="tekaOpsi"></div><p id="tekaHasil" role="status"></p></div><div class="kotak"><h3>🏆 Jagoan hari ini</h3><ul id="jagoan"></ul></div></div>
+</div></section>
+<section class="pesan" id="pesan"><div class="isi"><h2 id="ph">Pesan jus literan</h2>
+ <div class="jenjang dua" id="jenisP" role="radiogroup" aria-labelledby="ph"></div><p class="syarat" id="jenisKet" aria-live="polite"></p><p class="umum" id="umum" hidden></p>
+ <ul class="papan" id="papan"></ul>
+ <div class="nt"><form class="nota" id="nota"><h3>Nota kamu</h3><div id="isiNota"></div>
+  <label for="nama">Nama</label><input type="text" id="nama" autocomplete="name" maxlength="40" minlength="2" required>
+  <label for="wa">Nomor WhatsApp</label><input type="tel" id="wa" autocomplete="tel" inputmode="tel" maxlength="18" placeholder="081234567890" pattern="[0-9+ \-]{9,18}" title="Isi nomor WhatsApp, contoh 081234567890" required>
+  <div class="dkol"><div id="kTgl"><label for="tgl">Tanggal ambil</label><input type="date" id="tgl"></div><div><label for="jam">Jam ambil</label><input type="time" id="jam" required></div></div>
+  <div id="kTempat"><label for="tempat">Tempat ambil</label><select id="tempat"></select></div>
+  <fieldset><legend>Bayar pakai</legend><label><input type="radio" name="bayar" value="qris" checked> QRIS</label><label><input type="radio" name="bayar" value="tunai"> Tunai saat ambil</label></fieldset>
+  <label for="catat">Catatan (boleh kosong)</label><textarea id="catat" maxlength="240" placeholder="Contoh: kurang manis"></textarea>
+  <div class="jebak" aria-hidden="true"><label for="situs">Jangan diisi</label><input type="text" id="situs" tabindex="-1" autocomplete="off"></div>
+  <button class="tbl o" id="kirim"></button><p class="kecil" id="ketKirim"></p><div id="salinan"></div></form>
+ <div class="tj"><div class="kotak" id="cek"><h3>🔎 Cek pesanan</h3><form id="fcek"><div class="dkol"><div><label for="cno">Nomor pesanan</label><input type="text" id="cno" placeholder="P3112-001" autocapitalize="characters" required></div><div><label for="cak">4 angka akhir WA</label><input type="text" id="cak" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required></div></div><button class="tbl o">Cek status</button></form><div id="hcek" role="status"></div></div><details><summary>Ada gula atau susunya?</summary><p>Ada rasa yang memakai gula dan susu. Kalau kamu alergi susu atau mau kurang manis, tulis di catatan dan tanyakan dulu sebelum minum.</p></details><details><summary>Vouchernya dipakai bagaimana?</summary><p>Voucher otomatis masuk nota. Kalau beli di booth, tunjukkan layarnya ke kasir sebelum bayar.</p></details><details><summary>Bisa buat acara atau rapat?</summary><p>Bisa. Pilih Pre-order, tentukan tanggal ambilnya, lalu tambahkan jumlah botol yang kamu butuhkan.</p></details><img class="produk" loading="lazy" src="aset/botol.webp" width="773" height="750" alt="Tiga botol jus Math Juice: merah, kuning, dan hijau"></div></div>
+</div></section>
+<section class="tim" id="tim"><div class="isi"><h2>Best Booth di Gelora Wirausaha ITB</h2><p class="ket">Penghargaan dari Program Mahasiswa Wirausaha ITB 2026. Yang pakai celemek hijau itu tim kami.</p>
+ <div class="galeri itb" id="gItb"><button><img loading="lazy" src="aset/tim-1.webp" alt="Tim Math Juice bercelemek hijau bersama seorang tamu, memegang papan Best Booth"></button><button><img loading="lazy" src="aset/tim-2.webp" alt="Selfie tim Math Juice, semua tersenyum, dengan papan Best Booth"></button><button><img loading="lazy" src="aset/tim-3.webp" alt="Selfie tim Math Juice sambil menunjuk papan Best Booth"></button><button><img loading="lazy" src="aset/tim-4.webp" alt="Selfie tim Math Juice dengan tanda dua jari dan papan Best Booth"></button></div>
+ <h3>Campus Center Timur, ITB Ganesha</h3><p>5 Desember 2026</p>
+ <div class="tegal"><h3>Tegalega, Bandung</h3><p>13 Desember 2026. Jualan sampai sore, bertemu pembeli di luar kampus.</p><div class="galeri" id="gTegal" hidden></div></div>
+</div></section>
+</main>
+<footer class="kaki"><p><b>Math Juice</b></p><p>Hidup sehat gak perlu mahal</p><p><a href="#pesan">Pesan atau PO</a> &nbsp; <a href="#cek">Cek pesanan</a></p><p>Instagram <a href="https://www.instagram.com/juice.math/" target="_blank" rel="noopener">@juice.math</a></p></footer>
+<div class="bilah" id="bilah" hidden><p id="bilahTeks"></p><a class="tbl o" href="#pesan">Lihat nota</a></div>
+<div id="layar"></div><dialog id="djenjang"></dialog><dialog id="dpesan"></dialog><dialog id="panel"></dialog><dialog id="dfoto" class="foto"></dialog>
+<script src="pengaturan.js"></script><script src="soal.js"></script><script src="inti.js"></script><script src="game.js"></script><script src="depan.js"></script>
+</body>
+</html>
